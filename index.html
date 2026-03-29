@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Video Transcription</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              canvas: "#f5f1e8",
+              ink: "#161616",
+              accent: "#1d8f84",
+              panel: "#fffaf2",
+              sand: "#e6d8c2",
+              ember: "#bb6b43",
+              mist: "#f8f5ef",
+            },
+            fontFamily: {
+              sans: ['"Space Grotesk"', "sans-serif"],
+              serif: ['"Instrument Serif"', "serif"],
+            },
+            boxShadow: {
+              glow: "0 24px 80px rgba(22, 22, 22, 0.14)",
+              drawer: "-18px 0 48px rgba(22, 22, 22, 0.12)",
+            },
+            borderRadius: {
+              "4xl": "2rem",
+            },
+          },
+        },
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer base {
+        body {
+          background-color: #f5f1e8;
+          color: #161616;
+          font-family: "Space Grotesk", sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+        [x-cloak] {
+          display: none !important;
+        }
+      }
+
+      @layer components {
+        .grain-surface {
+          background-image:
+            radial-gradient(circle at top, rgba(255, 255, 255, 0.85), transparent 48%),
+            linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 250, 242, 0.72));
+        }
+      }
+    </style>
+    <script defer src="./app.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  </head>
+  <body>
+    <div x-data="videoTranscriptionApp()" x-init="init()" class="relative min-h-screen overflow-x-hidden">
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div class="absolute -left-16 top-12 h-56 w-56 rounded-full bg-accent/10 blur-3xl"></div>
+        <div class="absolute right-0 top-1/4 h-72 w-72 rounded-full bg-amber-200/40 blur-3xl"></div>
+        <div class="absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-rose-200/30 blur-3xl"></div>
+      </div>
+
+      <main
+        class="relative mx-auto flex min-h-screen w-full max-w-7xl items-center px-4 py-10 transition-all duration-500 sm:px-6 lg:px-10"
+        :class="isDrawerOpen ? 'lg:pr-[27rem]' : ''"
+      >
+        <section class="mx-auto w-full max-w-4xl">
+          <div class="grain-surface rounded-4xl border border-white/70 p-6 shadow-glow backdrop-blur xl:p-10">
+            <div class="mx-auto max-w-3xl text-center">
+              <div class="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/70 px-3 py-2 text-xs uppercase tracking-[0.32em] text-ink/55">
+                <span class="h-2 w-2 rounded-full bg-accent"></span>
+                browser-only
+              </div>
+              <h1 class="mt-5 font-serif text-5xl leading-none text-ink sm:text-6xl">
+                Cole um link de video e deixe a transcricao correr ao lado.
+              </h1>
+              <p class="mx-auto mt-5 max-w-2xl text-sm leading-6 text-ink/65 sm:text-base">
+                Use um arquivo <span class="font-medium text-ink">.mp4</span>,
+                <span class="font-medium text-ink">.webm</span>,
+                <span class="font-medium text-ink">.ogg</span> ou um link do YouTube.
+                A captura por voz funciona em modo experimental no Chrome e no Edge.
+              </p>
+            </div>
+
+            <form class="mx-auto mt-8 max-w-3xl" @submit.prevent="loadVideo(videoUrl)">
+              <label class="sr-only" for="video-url">Link do video</label>
+              <div class="rounded-[1.75rem] border border-ink/10 bg-white/80 p-3 shadow-[0_20px_60px_rgba(22,22,22,0.08)]">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <input
+                    id="video-url"
+                    x-model.trim="videoUrl"
+                    type="url"
+                    inputmode="url"
+                    autocomplete="off"
+                    placeholder="Cole aqui um link de video direto ou do YouTube"
+                    class="h-14 w-full rounded-[1.25rem] border border-transparent bg-mist px-5 text-sm text-ink outline-none transition focus:border-accent/30 focus:ring-4 focus:ring-accent/10 sm:text-base"
+                  />
+                  <button
+                    type="submit"
+                    class="inline-flex h-14 shrink-0 items-center justify-center rounded-[1.25rem] bg-ink px-6 text-sm font-medium text-white transition hover:bg-ink/90 focus:outline-none focus:ring-4 focus:ring-ink/10"
+                  >
+                    Abrir video
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <p
+              x-cloak
+              x-show="errorMessage"
+              x-text="errorMessage"
+              class="mx-auto mt-4 max-w-3xl rounded-2xl border border-ember/20 bg-ember/10 px-4 py-3 text-sm text-ember"
+            ></p>
+
+            <div x-cloak x-show="isLoaded" x-transition.opacity.duration.400ms class="mx-auto mt-8 max-w-5xl">
+              <div class="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/55">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-full border border-ink/10 bg-white/70 px-3 py-1.5" x-text="sourceLabel()"></span>
+                  <span class="rounded-full border border-ink/10 bg-white/70 px-3 py-1.5">
+                    Drawer abre no primeiro play
+                  </span>
+                </div>
+                <span class="font-medium text-ink/70" x-text="recognitionStatus"></span>
+              </div>
+
+              <div class="overflow-hidden rounded-[1.75rem] border border-ink/10 bg-[#0f1114] shadow-[0_28px_90px_rgba(15,17,20,0.3)]">
+                <template x-if="isLoaded && videoType === 'direct'">
+                  <video
+                    x-ref="directVideo"
+                    :src="videoSourceUrl"
+                    controls
+                    playsinline
+                    preload="metadata"
+                    class="aspect-video h-auto w-full bg-black object-contain"
+                    @play="handlePlaybackStart()"
+                    @pause="if (!$event.target.ended) handlePlaybackStop('paused')"
+                    @ended="handlePlaybackStop('ended')"
+                  >
+                    Seu navegador nao conseguiu carregar este video.
+                  </video>
+                </template>
+
+                <template x-if="isLoaded && videoType === 'youtube'">
+                  <div class="aspect-video w-full" x-ref="youtubePlayer"></div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div
+        x-cloak
+        x-show="isDrawerOpen"
+        x-transition.opacity.duration.300ms
+        class="fixed inset-0 z-30 bg-ink/25 backdrop-blur-sm lg:hidden"
+        @click="isDrawerOpen = false"
+      ></div>
+
+      <aside
+        x-cloak
+        x-show="isDrawerOpen"
+        x-transition:enter="transform transition ease-out duration-400"
+        x-transition:enter-start="translate-x-full"
+        x-transition:enter-end="translate-x-0"
+        x-transition:leave="transform transition ease-in duration-300"
+        x-transition:leave-start="translate-x-0"
+        x-transition:leave-end="translate-x-full"
+        class="fixed right-0 top-0 z-40 flex h-screen w-full max-w-[26rem] flex-col border-l border-white/60 bg-panel/95 p-5 shadow-drawer backdrop-blur lg:p-6"
+      >
+        <div class="flex items-start justify-between gap-4 border-b border-ink/10 pb-5">
+          <div>
+            <p class="text-xs uppercase tracking-[0.32em] text-ink/45">drawer ao vivo</p>
+            <h2 class="mt-2 font-serif text-4xl leading-none text-ink">Descricao do video</h2>
+          </div>
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink/10 bg-white/70 text-lg text-ink transition hover:bg-white lg:hidden"
+            @click="isDrawerOpen = false"
+            aria-label="Fechar drawer"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-5">
+          <div class="rounded-[1.5rem] border border-ink/10 bg-white/75 p-4">
+            <div class="flex items-center gap-3">
+              <span
+                class="h-3 w-3 rounded-full"
+                :class="{
+                  'bg-ember': !recognitionSupported || errorMessage,
+                  'bg-accent': recognitionSupported && !errorMessage && isPlaying && recognitionActive,
+                  'bg-amber-500': recognitionSupported && !errorMessage && !(isPlaying && recognitionActive) && transcriptText,
+                  'bg-ink/25': recognitionSupported && !errorMessage && !(isPlaying && recognitionActive) && !transcriptText,
+                }"
+              ></span>
+              <div>
+                <p class="text-xs uppercase tracking-[0.25em] text-ink/45">status</p>
+                <p class="mt-1 text-sm font-medium text-ink" x-text="recognitionStatus"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-[1.75rem] border border-ink/10 bg-white/80 p-5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs uppercase tracking-[0.25em] text-ink/45">transcricao</p>
+                <p class="mt-1 text-sm text-ink/55">Atualiza quando a Web Speech API conseguir captar fala.</p>
+              </div>
+              <span class="rounded-full border border-ink/10 bg-mist px-3 py-1 text-xs font-medium text-ink/60" x-text="sourceLabel()"></span>
+            </div>
+
+            <div class="mt-5 min-h-[20rem] rounded-[1.5rem] bg-mist p-4">
+              <template x-if="fullTranscript()">
+                <p class="whitespace-pre-wrap text-sm leading-7 text-ink/80" x-text="fullTranscript()"></p>
+              </template>
+              <template x-if="!fullTranscript()">
+                <div class="flex h-full min-h-[18rem] items-center justify-center text-center text-sm leading-6 text-ink/45">
+                  A reproducao ja pode ter comecado, mas a transcricao depende de permissao,
+                  suporte do navegador e da forma como o audio esta disponivel para a Web Speech API.
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-[1.5rem] border border-accent/15 bg-accent/10 p-4 text-sm leading-6 text-ink/70">
+            Esta versao e experimental: a Web Speech API trabalha em melhor esforco e pode nao
+            capturar o audio interno do player com consistencia. O resultado varia com navegador,
+            permissao e roteamento de audio do sistema.
+          </div>
+        </div>
+
+        <div class="border-t border-ink/10 pt-5">
+          <button
+            type="button"
+            class="inline-flex w-full items-center justify-center rounded-[1.25rem] px-5 py-4 text-sm font-medium transition focus:outline-none focus:ring-4"
+            :class="hasTranscript() ? 'bg-ink text-white hover:bg-ink/90 focus:ring-ink/10' : 'cursor-not-allowed bg-ink/10 text-ink/35 focus:ring-0'"
+            :disabled="!hasTranscript()"
+            @click="saveTranscript()"
+          >
+            Salvar transcricao.txt
+          </button>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>
